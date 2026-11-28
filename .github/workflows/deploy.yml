@@ -1,61 +1,44 @@
-name: Deploy a RPi
+name: Deploy
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  deploy:
+    runs-on: self-hosted
+    env:
+      APP_DIR: /opt/amigo-invisible
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: 'npm'
+      - name: Install and build
+        run: |
+          npm ci
+          npm run build
+          npm prune --omit=dev
 
-      - run: npm ci
-      - run: npm run build
+      - name: Sync to app directory
+        # data/ holds the draws: never overwrite or delete it.
+        run: rsync -a --delete --exclude '.git/' --exclude 'data/' ./ "$APP_DIR/"
 
-      - name: Sync a RPi via rsync
-        uses: easingthemes/ssh-deploy@main
-        with:
-          SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_KEY }}
-          ARGS: -rlgoDzvc --delete
-          SOURCE: dist/
-          REMOTE_HOST: ${{ secrets.RPI_HOST }}
-          REMOTE_USER: ${{ secrets.RPI_USER }}
-          TARGET: /opt/amigo-invisible/dist/
+      - name: Restart app
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          pm2 startOrReload ecosystem.config.cjs --update-env
+          pm2 save
 
-      - name: Copiar server al RPi
-        uses: easingthemes/ssh-deploy@main
-        with:
-          SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_KEY }}
-          ARGS: -rlgoDzvc --delete
-          SOURCE: server/
-          REMOTE_HOST: ${{ secrets.RPI_HOST }}
-          REMOTE_USER: ${{ secrets.RPI_USER }}
-          TARGET: /opt/amigo-invisible/server/
-
-      - name: Copiar package.json al RPi
-        uses: easingthemes/ssh-deploy@main
-        with:
-          SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_KEY }}
-          ARGS: -rlgoDzvc
-          SOURCE: package.json
-          REMOTE_HOST: ${{ secrets.RPI_HOST }}
-          REMOTE_USER: ${{ secrets.RPI_USER }}
-          TARGET: /opt/amigo-invisible/
-
-      - name: Relanzar app en RPi
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.RPI_HOST }}
-          username: ${{ secrets.RPI_USER }}
-          key: ${{ secrets.RPI_SSH_KEY }}
-          script: |
-            cd /opt/amigo-invisible
-            npm ci --omit=dev || npm ci --production
-            pm2 restart amigo-invisible || pm2 start "node server/index.js" --name amigo-invisible
-            pm2 save
+      - name: Health check
+        run: |
+          for i in $(seq 1 10); do
+            curl -fsS -o /dev/null http://127.0.0.1:3000/ && exit 0
+            sleep 1
+          done
+          echo "App did not respond on 127.0.0.1:3000" >&2
+          exit 1

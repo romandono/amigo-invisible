@@ -3,16 +3,78 @@ import { readFileSync } from 'node:fs';
 import { crearSorteo, getAsignacionPorUUID } from './db.js';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
+// Bind to loopback by default: the app is only meant to be reached through the reverse proxy.
+const HOST = process.env.HOST || '127.0.0.1';
+
+const MAX_PARTICIPANTES = 100;
+const MAX_NOMBRE = 60;
+const MAX_PISTA = 200;
+
+// Trust X-Forwarded-For only from the local reverse proxy (Caddy), so req.ip is the real client IP.
+app.set('trust proxy', 'loopback');
 
 // ─── Parseo ───
-app.use(express.json());
+app.use(express.json({ limit: '20kb' }));
+
+// ─── Rate limit (in-memory, per IP) ───
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const RATE_MAX = 10;
+const hits = new Map();
+
+function rateLimit(req, res, next) {
+  const now = Date.now();
+  const entry = hits.get(req.ip);
+  if (!entry || now - entry.start > RATE_WINDOW_MS) {
+    hits.set(req.ip, { start: now, count: 1 });
+    return next();
+  }
+  entry.count++;
+  if (entry.count > RATE_MAX) {
+    res.set('Retry-After', String(Math.ceil((entry.start + RATE_WINDOW_MS - now) / 1000)));
+    return res.status(429).json({ error: 'Demasiados sorteos seguidos. Probá de nuevo en un rato.' });
+  }
+  next();
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, entry] of hits) {
+    if (now - entry.start > RATE_WINDOW_MS) hits.delete(ip);
+  }
+}, RATE_WINDOW_MS).unref();
+
+// ─── Validation ───
+function validarParticipantes(input) {
+  if (!Array.isArray(input) || input.length < 3) {
+    return { error: 'Se necesitan al menos 3 participantes' };
+  }
+  if (input.length > MAX_PARTICIPANTES) {
+    return { error: `Máximo ${MAX_PARTICIPANTES} participantes` };
+  }
+
+  const vistos = new Set();
+  const participantes = [];
+  for (const p of input) {
+    const nombre = typeof p?.nombre === 'string' ? p.nombre.trim() : '';
+    if (!nombre) return { error: 'Todos los participantes necesitan un nombre' };
+    if (nombre.length > MAX_NOMBRE) return { error: `Nombre demasiado largo: "${nombre.slice(0, 20)}…"` };
+
+    const clave = nombre.toLowerCase();
+    if (vistos.has(clave)) return { error: `Nombre repetido: "${nombre}"` };
+    vistos.add(clave);
+
+    const pista = typeof p?.pista === 'string' ? p.pista.trim().slice(0, MAX_PISTA) : undefined;
+    participantes.push({ nombre, pista: pista || undefined });
+  }
+  return { participantes };
+}
 
 // ─── API: crear sorteo ───
-app.post('/api/sorteo', async (req, res) => {
-  const { participantes } = req.body;
-  if (!Array.isArray(participantes) || participantes.length < 3) {
-    return res.status(400).json({ error: 'Se necesitan al menos 3 participantes' });
+app.post('/api/sorteo', rateLimit, async (req, res) => {
+  const { participantes, error } = validarParticipantes(req.body?.participantes);
+  if (error) {
+    return res.status(400).json({ error });
   }
 
   const result = await crearSorteo(participantes);
@@ -62,8 +124,8 @@ app.use((req, res) => {
 });
 
 // ─── Inicio ───
-app.listen(PORT, () => {
-  console.log(`🎅 Amigo Invisible corriendo en http://0.0.0.0:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`🎅 Amigo Invisible corriendo en http://${HOST}:${PORT}`);
 });
 
 // ─── Helpers ───
