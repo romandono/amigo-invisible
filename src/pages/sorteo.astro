@@ -7,6 +7,41 @@ import Layout from '../layouts/Layout.astro';
 <script is:inline>
 var asignacionActual = null;
 
+/* ─── Snowflakes ─── */
+function crearNieve() {
+  var c = document.getElementById('snow');
+  for (var i = 0; i < 40; i++) {
+    var f = document.createElement('div');
+    f.className = 'snowflake';
+    f.style.left = Math.random() * 100 + '%';
+    f.style.width = f.style.height = (3 + Math.random() * 5) + 'px';
+    f.style.animationDuration = (6 + Math.random() * 10) + 's';
+    f.style.animationDelay = Math.random() * 10 + 's';
+    f.style.opacity = 0.3 + Math.random() * 0.5;
+    c.appendChild(f);
+  }
+}
+
+/* ─── Confetti ─── */
+function lanzarConfetti() {
+  var colores = ['#d4a12a','#c83e3e','#25d366','#e85555','#f0d890','#4a9eff'];
+  var c = document.getElementById('confetti');
+  c.innerHTML = '';
+  for (var i = 0; i < 100; i++) {
+    var p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.width = (6 + Math.random() * 8) + 'px';
+    p.style.height = (6 + Math.random() * 8) + 'px';
+    p.style.background = colores[Math.floor(Math.random() * colores.length)];
+    p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    p.style.animationDuration = (2 + Math.random() * 3) + 's';
+    p.style.animationDelay = Math.random() * 0.5 + 's';
+    c.appendChild(p);
+  }
+  setTimeout(function(){ c.innerHTML = ''; }, 5000);
+}
+
 function initSorteo() {
   if (!window.estaSorteado()) {
     var r = window.realizarSorteo();
@@ -42,16 +77,18 @@ function revelar() {
 
   asignacionActual = asignacion;
 
+  document.getElementById('selector-card').hidden = true;
   document.getElementById('resultado-card').hidden = false;
-  document.getElementById('receptor-name').textContent = asignacion.receptor;
+
+  document.getElementById('reveal-name').textContent = asignacion.receptor;
 
   if (asignacion.pista) {
-    var pHint = document.getElementById('pista-text');
-    pHint.textContent = '\ud83d\udca1 Pista: ' + asignacion.pista;
-    pHint.hidden = false;
+    var hint = document.getElementById('reveal-pista');
+    hint.textContent = '💡 Pista: ' + asignacion.pista;
+    hint.hidden = false;
   }
 
-  document.getElementById('selector-card').hidden = true;
+  lanzarConfetti();
 }
 
 function volverAlInicio() {
@@ -71,17 +108,23 @@ function mostrarError(msg) {
 </script>
 
 <Layout title="Amigo Invisible — Sorteo">
+  <!-- Snowflakes -->
+  <div id="snow"></div>
+  <!-- Confetti container -->
+  <div id="confetti" class="confetti-container"></div>
+
   <div class="hero">
     <span class="hero-emoji">🎁</span>
     <h1>Amigo Invisible</h1>
-    <p>¿A quién le regalo?</p>
+    <p>¿A quién le tengo que regalar?</p>
   </div>
 
   <div id="error-msg" class="mensaje mensaje-error" hidden></div>
 
   <!-- Paso 1: elegir quién sos -->
   <div id="selector-card" class="card" hidden>
-    <h2>Primero, ¿quién sos?</h2>
+    <h2>🤔 Primero, ¿quién sos?</h2>
+    <p class="empty-hint" style="margin-bottom:1rem;margin-top:0">Elegí tu nombre para descubrir a tu amigo invisible</p>
 
     <div class="select-group">
       <select id="quien-select">
@@ -89,25 +132,38 @@ function mostrarError(msg) {
       </select>
     </div>
 
-    <button class="btn-gold" onclick="revelar()">Revelar mi Amigo Invisible 🎁</button>
+    <button class="btn-gold" onclick="revelar()">
+      <span class="btn-text">🎁 Revelar mi Amigo Invisible</span>
+    </button>
   </div>
 
-  <!-- Paso 2: resultado -->
+  <!-- Paso 2: resultado con revelación animada -->
   <div id="resultado-card" class="card" hidden>
-    <div class="resultado-revelacion">
-      <span class="emoji">🎁</span>
-      <div class="receptor" id="receptor-name">—</div>
-      <p class="pista" id="pista-text" hidden></p>
-      <p class="hint-secreto">Mostrale esto solo a vos 🤫</p>
+    <h2>🎄 Tu amigo invisible es…</h2>
+
+    <div class="reveal-wrapper">
+      <div class="reveal-inner">
+        <span class="reveal-emoji">🎅</span>
+        <div class="receptor-name" id="reveal-name">—</div>
+        <p class="reveal-pista" id="reveal-pista" hidden></p>
+        <p class="reveal-hint">Mostrá esto solo a vos 🤫</p>
+      </div>
     </div>
 
     <div class="actions">
-      <button class="btn-secondary" onclick="volverAlInicio()">⬅ Volver</button>
-      <button class="btn-danger" onclick="nuevoSorteo()">🔄 Nuevo sorteo</button>
+      <button class="btn-secondary" onclick="volverAlInicio()">
+        ⬅ Volver al inicio
+      </button>
+      <button class="btn-primary" onclick="nuevoSorteo()">
+        🆕 Nuevo sorteo
+      </button>
     </div>
   </div>
 
-  <p class="footer-hint">Pasale el teléfono a la siguiente persona</p>
+  <p class="footer-hint">Pasale el teléfono a la siguiente persona 😉</p>
 </Layout>
 
-<script is:inline>initSorteo();</script>
+<script is:inline>
+crearNieve();
+initSorteo();
+</script>

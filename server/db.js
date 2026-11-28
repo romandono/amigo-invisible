@@ -23,7 +23,7 @@ async function guardar() {
   cache = null;
 }
 
-export async function crearSorteo(participantes) {
+export async function crearSorteo(participantes, publicUrl = '') {
   const db = await leer();
   const nombres = participantes.map(p => p.nombre);
 
@@ -61,10 +61,11 @@ export async function crearSorteo(participantes) {
   db.sorteos.push(sorteo);
   await guardar();
 
+  const base = publicUrl.replace(/\/+$/, '');
   const links = sorteo.asignaciones.map(a => ({
     nombre: a.dador,
     receptor: a.receptor,
-    url: `/r/${a.uuid}`,
+    url: base ? `${base}/r/${a.uuid}` : `/r/${a.uuid}`,
   }));
 
   return { sorteoId: sorteo.id, links };

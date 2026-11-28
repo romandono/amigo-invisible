@@ -9,6 +9,7 @@ module.exports = {
         NODE_ENV: 'production',
         HOST: '127.0.0.1',
         PORT: '3000',
+        PUBLIC_URL: 'https://amigo.rdono.duckdns.org',
       },
       max_memory_restart: '200M',
     },

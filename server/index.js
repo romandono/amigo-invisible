@@ -77,7 +77,8 @@ app.post('/api/sorteo', rateLimit, async (req, res) => {
     return res.status(400).json({ error });
   }
 
-  const result = await crearSorteo(participantes);
+  const publicUrl = process.env.PUBLIC_URL || '';
+  const result = await crearSorteo(participantes, publicUrl);
   if (result.error) {
     return res.status(500).json({ error: result.error });
   }
@@ -142,8 +143,12 @@ function renderPagina(titulo, body) {
 <link rel="stylesheet" href="/css/global.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
 </head><body>
+<div id="snow"></div>
 <div class="container">
 ${body}
 </div>
+<script>
+(function snow(){for(var c=document.getElementById('snow'),i=0;i<40;i++){var f=document.createElement('div');f.className='snowflake';f.style.left=Math.random()*100+'%';f.style.width=f.style.height=(3+Math.random()*5)+'px';f.style.animationDuration=(6+Math.random()*10)+'s';f.style.animationDelay=Math.random()*10+'s';f.style.opacity=0.3+Math.random()*0.5;c.appendChild(f)}})();
+</script>
 </body></html>`;
 }

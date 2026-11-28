@@ -5,6 +5,89 @@ import Layout from '../layouts/Layout.astro';
 <script is:inline src="/js/amigo.js"></script>
 
 <script is:inline>
+/* ─── Snowflakes ─── */
+function crearNieve() {
+  var c = document.getElementById('snow');
+  for (var i = 0; i < 50; i++) {
+    var f = document.createElement('div');
+    f.className = 'snowflake';
+    f.style.left = Math.random() * 100 + '%';
+    f.style.width = f.style.height = (3 + Math.random() * 5) + 'px';
+    f.style.animationDuration = (6 + Math.random() * 10) + 's';
+    f.style.animationDelay = Math.random() * 10 + 's';
+    f.style.opacity = 0.3 + Math.random() * 0.5;
+    c.appendChild(f);
+  }
+}
+
+/* ─── Confetti ─── */
+function lanzarConfetti() {
+  var colores = ['#d4a12a','#c83e3e','#25d366','#e85555','#f0d890','#4a9eff'];
+  var c = document.getElementById('confetti');
+  c.innerHTML = '';
+  for (var i = 0; i < 80; i++) {
+    var p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.width = (6 + Math.random() * 8) + 'px';
+    p.style.height = (6 + Math.random() * 8) + 'px';
+    p.style.background = colores[Math.floor(Math.random() * colores.length)];
+    p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    p.style.animationDuration = (2 + Math.random() * 3) + 's';
+    p.style.animationDelay = Math.random() * 0.5 + 's';
+    c.appendChild(p);
+  }
+  setTimeout(function(){ c.innerHTML = ''; }, 5000);
+}
+
+/* ─── Slot machine spinning ─── */
+var nombresSlot = [];
+
+function iniciarSpinner(participantes) {
+  nombresSlot = participantes.map(function(p){ return p.nombre; });
+  var loading = document.getElementById('sorteo-loading');
+  loading.classList.add('active');
+
+  var el = document.getElementById('slot-nombre');
+  var idx = 0;
+  var interval = setInterval(function(){
+    idx = (idx + 1) % nombresSlot.length;
+    el.textContent = nombresSlot[idx] + ' 🎅';
+  }, 60);
+
+  // Hacer el fetch mientras gira
+  fetch('/api/sorteo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ participantes: participantes })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    clearInterval(interval);
+    loading.classList.remove('active');
+    if (data.error) {
+      mostrarMensaje('Error: ' + data.error, 'error');
+      var btn = document.getElementById('btn-sorteo');
+      btn.disabled = false;
+      btn.querySelector('.btn-text').textContent = '🎲 Hacer Sorteo';
+      btn.classList.remove('loading');
+      return;
+    }
+    lanzarConfetti();
+    mostrarResultado(data.links);
+  })
+  .catch(function(){
+    clearInterval(interval);
+    loading.classList.remove('active');
+    mostrarMensaje('Error de conexión al servidor', 'error');
+    var btn = document.getElementById('btn-sorteo');
+    btn.disabled = false;
+    btn.querySelector('.btn-text').textContent = '🎲 Hacer Sorteo';
+    btn.classList.remove('loading');
+  });
+}
+
+/* ─── Lista ─── */
 function init() {
   renderLista();
 }
@@ -21,17 +104,28 @@ function renderLista() {
 
   ul.innerHTML = '';
   for (var i = 0; i < participantes.length; i++) {
-    var p = participantes[i];
-    var li = document.createElement('li');
-    var span = document.createElement('span');
-    span.textContent = (i + 1) + '. ' + p.nombre;
-    li.appendChild(span);
-    var btn = document.createElement('button');
-    btn.className = 'btn-danger';
-    btn.textContent = '\u2715';
-    btn.onclick = (function(n) { return function() { eliminar(n); }; })(p.nombre);
-    li.appendChild(btn);
-    ul.appendChild(li);
+    (function(idx){
+      var p = participantes[idx];
+      var li = document.createElement('li');
+      li.style.animationDelay = (idx * 0.04) + 's';
+      var span = document.createElement('span');
+      span.className = 'nombre';
+      var num = document.createElement('span');
+      num.className = 'numero';
+      num.textContent = (idx + 1) + '.';
+      var name = document.createElement('span');
+      name.textContent = p.nombre;
+      span.appendChild(num);
+      span.appendChild(name);
+      li.appendChild(span);
+      var btn = document.createElement('button');
+      btn.className = 'btn-icon';
+      btn.innerHTML = '✕';
+      btn.title = 'Eliminar';
+      btn.onclick = function(){ eliminar(p.nombre); };
+      li.appendChild(btn);
+      ul.appendChild(li);
+    })(i);
   }
 
   var ok = participantes.length >= 3;
@@ -39,23 +133,27 @@ function renderLista() {
   emptyMsg.hidden = participantes.length > 0;
   acciones.hidden = participantes.length === 0;
 
-  var btnSorteo = document.getElementById('btn-sorteo');
-  if (btnSorteo) {
-    btnSorteo.disabled = !ok;
-    btnSorteo.textContent = ok ? '\ud83c\udfb2 Hacer Sorteo' : 'M\u00ednimo 3 participantes';
+  var btn = document.getElementById('btn-sorteo');
+  if (btn) {
+    btn.disabled = !ok;
+    if (ok) {
+      btn.querySelector('.btn-text').textContent = '🎲 Hacer Sorteo';
+    } else {
+      btn.querySelector('.btn-text').textContent = 'Mínimo 3 participantes';
+    }
   }
 }
 
 function agregar() {
   var input = document.getElementById('nombre-input');
   var nombre = input.value.trim();
-  if (!nombre) { mostrarMensaje('Escrib\u00ed un nombre', 'error'); return; }
+  if (!nombre) { mostrarMensaje('Escribí un nombre', 'error'); return; }
 
   var r = window.agregarParticipante(nombre);
   if (!r.ok) {
     mostrarMensaje(r.error, 'error');
   } else {
-    mostrarMensaje('\u2713 ' + nombre + ' agregado', 'exito');
+    mostrarMensaje('✓ ' + nombre + ' agregado', 'exito');
     input.value = '';
     input.focus();
   }
@@ -64,7 +162,7 @@ function agregar() {
 
 function eliminar(nombre) {
   window.eliminarParticipante(nombre);
-  mostrarMensaje('\u2717 ' + nombre + ' eliminado', 'exito');
+  mostrarMensaje('✗ ' + nombre + ' eliminado', 'exito');
   renderLista();
 }
 
@@ -72,7 +170,7 @@ function mostrarMensaje(texto, tipo) {
   var el = document.getElementById('mensaje');
   el.textContent = texto;
   el.className = 'mensaje mensaje-' + tipo;
-  setTimeout(function() { el.textContent = ''; el.className = 'mensaje'; }, 3000);
+  setTimeout(function(){ el.textContent = ''; el.className = 'mensaje'; }, 3000);
 }
 
 function handleKey(e) {
@@ -86,106 +184,90 @@ function hacerSorteo() {
 
   var btn = document.getElementById('btn-sorteo');
   btn.disabled = true;
-  btn.textContent = 'Sorteando\u2026';
+  btn.classList.add('loading');
+  btn.querySelector('.btn-text').textContent = 'Sorteando…';
 
-  fetch('/api/sorteo', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ participantes: participantes })
-  })
-  .then(function(r) { return r.json(); })
-  .then(function(data) {
-    if (data.error) {
-      mostrarMensaje('Error: ' + data.error, 'error');
-      btn.disabled = false;
-      btn.textContent = '\ud83c\udfb2 Hacer Sorteo';
-      return;
-    }
-    mostrarResultado(data.links);
-  })
-  .catch(function() {
-    mostrarMensaje('Error de conexi\u00f3n al servidor', 'error');
-    btn.disabled = false;
-    btn.textContent = '\ud83c\udfb2 Hacer Sorteo';
-  });
+  iniciarSpinner(participantes);
 }
 
 function mostrarResultado(links) {
+  var addCard = document.getElementById('add-card');
   var sorteoCard = document.getElementById('sorteo-resultado');
   var listaLinks = document.getElementById('lista-links');
-  document.getElementById('acciones').hidden = true;
+
+  addCard.hidden = true;
   sorteoCard.hidden = false;
 
   listaLinks.innerHTML = '';
   for (var i = 0; i < links.length; i++) {
-    (function(l) {
-      var base = window.location.origin || (window.location.protocol + '//' + window.location.host);
-      var urlCompleta = base + l.url;
+    (function(l){
+      var urlCompleta = l.url;
 
-      var li = document.createElement('li');
-      li.style.display = 'flex';
-      li.style.alignItems = 'center';
-      li.style.gap = '0.5rem';
-      li.style.flexWrap = 'wrap';
+      var div = document.createElement('div');
+      div.className = 'link-card';
+      div.style.animationDelay = (i * 0.06) + 's';
 
-      var nombreEl = document.createElement('strong');
-      nombreEl.textContent = l.nombre;
-      li.appendChild(nombreEl);
+      var nameEl = document.createElement('span');
+      nameEl.className = 'link-name';
+      nameEl.textContent = l.nombre;
+      div.appendChild(nameEl);
 
-      var wpMsg = 'Hola ' + l.nombre + '! Ya est\u00e1 el sorteo del amigo invisible. Tu link secreto: ' + urlCompleta;
+      var actions = document.createElement('div');
+      actions.className = 'link-actions';
+
+      var wpMsg = 'Hola ' + l.nombre + '! 🎄\n\nYa está el sorteo del amigo invisible.\n\nTu link secreto:\n' + urlCompleta;
 
       var btnCopiar = document.createElement('button');
-      btnCopiar.className = 'btn-danger';
-      btnCopiar.textContent = '\ud83d\udccb';
+      btnCopiar.className = 'btn-copy';
+      btnCopiar.innerHTML = '📋';
       btnCopiar.title = 'Copiar link';
-      btnCopiar.onclick = function() {
+      btnCopiar.onclick = function(){
         navigator.clipboard.writeText(urlCompleta);
         mostrarMensaje('Link copiado para ' + l.nombre, 'exito');
       };
-      li.appendChild(btnCopiar);
+      actions.appendChild(btnCopiar);
 
       var btnWP = document.createElement('button');
-      btnWP.className = 'btn-primary';
-      btnWP.textContent = '\ud83d\udcac';
-      btnWP.title = 'Enviar por WhatsApp';
-      btnWP.onclick = function() {
-        var waUrl = 'https://wa.me/?text=' + encodeURIComponent(wpMsg);
-        window.open(waUrl, '_blank');
+      btnWP.className = 'btn-whatsapp';
+      btnWP.innerHTML = '💬';
+      btnWP.title = 'Compartir por WhatsApp';
+      btnWP.onclick = function(){
+        window.open('https://wa.me/?text=' + encodeURIComponent(wpMsg), '_blank');
       };
-      li.appendChild(btnWP);
+      actions.appendChild(btnWP);
 
-      var linkEl = document.createElement('a');
-      linkEl.href = l.url;
-      linkEl.textContent = '\ud83d\udd17';
-      linkEl.title = 'Abrir link';
-      linkEl.target = '_blank';
-      li.appendChild(linkEl);
-
-      listaLinks.appendChild(li);
+      div.appendChild(actions);
+      listaLinks.appendChild(div);
     })(links[i]);
   }
 }
 
 function volverAInicio() {
-  document.getElementById('sorteo-resultado').hidden = true;
-  document.getElementById('acciones').hidden = false;
-}
-
-function reiniciar() {
-  window.resetearParticipantes();
-  window.resetearSorteo();
   window.location.href = '/';
 }
 </script>
 
 <Layout title="Amigo Invisible">
-  <div class="hero">
-    <span class="hero-emoji">🎅</span>
-    <h1>Amigo Invisible</h1>
-    <p>Agregá los participantes y luego sorteamos</p>
+  <!-- Snowflakes -->
+  <div id="snow"></div>
+
+  <!-- Confetti container -->
+  <div id="confetti" class="confetti-container"></div>
+
+  <!-- Loading overlay with slot machine -->
+  <div id="sorteo-loading">
+    <div class="spinner-ring"></div>
+    <div class="slot-machine" id="slot-nombre">🎅</div>
+    <p>Asignando amigo invisible…</p>
   </div>
 
-  <div class="card">
+  <div class="hero">
+    <span class="hero-emoji">🎄</span>
+    <h1>Amigo Invisible</h1>
+    <p>Agregá los participantes y sorteamos al toque</p>
+  </div>
+
+  <div id="add-card" class="card">
     <div id="mensaje" class="mensaje"></div>
 
     <div class="form-row">
@@ -203,7 +285,9 @@ function reiniciar() {
     <p id="empty-msg" class="empty-hint">Agregá al menos 3 personas para comenzar</p>
 
     <div id="acciones" hidden>
-      <button id="btn-sorteo" class="btn-gold" onclick="hacerSorteo()" disabled>Mínimo 3 participantes</button>
+      <button id="btn-sorteo" class="btn-gold" onclick="hacerSorteo()" disabled>
+        <span class="btn-text">Mínimo 3 participantes</span>
+      </button>
     </div>
   </div>
 
@@ -212,10 +296,12 @@ function reiniciar() {
     <p class="empty-hint">Pasale el link a cada persona por WhatsApp</p>
     <ul id="lista-links" class="lista-participantes"></ul>
     <div class="actions" style="margin-top:1rem">
-      <button class="btn-secondary" onclick="volverAInicio()">⬅ Nuevo sorteo</button>
-      <button class="btn-danger" onclick="reiniciar()">🔄 Reiniciar</button>
+      <button class="btn-secondary" onclick="volverAInicio()">🆕 Nuevo sorteo</button>
     </div>
   </div>
 </Layout>
 
-<script is:inline>init();</script>
+<script is:inline>
+crearNieve();
+init();
+</script>
