@@ -91,7 +91,7 @@ export function realizarSorteo() {
     intentos++;
   }
 
-  return { asignaciones: [], error: 'No se pudo generar el sorteo. Intentá de nuevo.' };
+  return { asignaciones: [], error: 'No se pudo generar el sorteo. Intenta de nuevo.' };
 }
 
 export function getSorteo() {

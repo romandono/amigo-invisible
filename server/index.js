@@ -32,7 +32,7 @@ function rateLimit(req, res, next) {
   entry.count++;
   if (entry.count > RATE_MAX) {
     res.set('Retry-After', String(Math.ceil((entry.start + RATE_WINDOW_MS - now) / 1000)));
-    return res.status(429).json({ error: 'Demasiados sorteos seguidos. Probá de nuevo en un rato.' });
+    return res.status(429).json({ error: 'Demasiados sorteos seguidos. Prueba de nuevo en un rato.' });
   }
   next();
 }
@@ -102,7 +102,7 @@ app.get('/r/:uuid', async (req, res) => {
       <div class="resultado-revelacion">
         <span class="emoji">🎅</span>
         <div class="receptor">${escapeHtml(asignacion.receptor)}</div>
-        <p class="hint-secreto">Mostrale esto solo a vos 🤫</p>
+        <p class="hint-secreto">Muéstrale esto solo a ti 🤫</p>
       </div>
       <p class="footer-hint">No compartas este link con nadie 😉</p>
     </div>

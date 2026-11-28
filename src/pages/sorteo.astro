@@ -53,7 +53,7 @@ function initSorteo() {
 
   var participantes = window.getParticipantes();
   var select = document.getElementById('quien-select');
-  select.innerHTML = '<option value="">— Elegí tu nombre —</option>';
+  select.innerHTML = '<option value="">— Elige tu nombre —</option>';
   for (var i = 0; i < participantes.length; i++) {
     var opt = document.createElement('option');
     opt.value = participantes[i].nombre;
@@ -124,11 +124,11 @@ function mostrarError(msg) {
   <!-- Paso 1: elegir quién sos -->
   <div id="selector-card" class="card" hidden>
     <h2>🤔 Primero, ¿quién sos?</h2>
-    <p class="empty-hint" style="margin-bottom:1rem;margin-top:0">Elegí tu nombre para descubrir a tu amigo invisible</p>
+    <p class="empty-hint" style="margin-bottom:1rem;margin-top:0">Elige tu nombre para descubrir a tu amigo invisible</p>
 
     <div class="select-group">
       <select id="quien-select">
-        <option value="">— Elegí tu nombre —</option>
+        <option value="">— Elige tu nombre —</option>
       </select>
     </div>
 
@@ -160,7 +160,7 @@ function mostrarError(msg) {
     </div>
   </div>
 
-  <p class="footer-hint">Pasale el teléfono a la siguiente persona 😉</p>
+  <p class="footer-hint">Pasa el teléfono a la siguiente persona 😉</p>
 </Layout>
 
 <script is:inline>

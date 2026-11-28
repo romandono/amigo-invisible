@@ -147,7 +147,7 @@ function renderLista() {
 function agregar() {
   var input = document.getElementById('nombre-input');
   var nombre = input.value.trim();
-  if (!nombre) { mostrarMensaje('Escribí un nombre', 'error'); return; }
+  if (!nombre) { mostrarMensaje('Escribe un nombre', 'error'); return; }
 
   var r = window.agregarParticipante(nombre);
   if (!r.ok) {
@@ -264,7 +264,7 @@ function volverAInicio() {
   <div class="hero">
     <span class="hero-emoji">🎄</span>
     <h1>Amigo Invisible</h1>
-    <p>Agregá los participantes y sorteamos al toque</p>
+    <p>Agrega los participantes y haz el sorteo</p>
   </div>
 
   <div id="add-card" class="card">
@@ -282,7 +282,7 @@ function volverAInicio() {
       <ul id="lista" class="lista-participantes"></ul>
     </div>
 
-    <p id="empty-msg" class="empty-hint">Agregá al menos 3 personas para comenzar</p>
+    <p id="empty-msg" class="empty-hint">Agrega al menos 3 personas para comenzar</p>
 
     <div id="acciones" hidden>
       <button id="btn-sorteo" class="btn-gold" onclick="hacerSorteo()" disabled>
@@ -293,7 +293,7 @@ function volverAInicio() {
 
   <div id="sorteo-resultado" class="card" hidden>
     <h2>🎉 Sorteo realizado</h2>
-    <p class="empty-hint">Pasale el link a cada persona por WhatsApp</p>
+    <p class="empty-hint">Pasa el enlace a cada persona por WhatsApp</p>
     <ul id="lista-links" class="lista-participantes"></ul>
     <div class="actions" style="margin-top:1rem">
       <button class="btn-secondary" onclick="volverAInicio()">🆕 Nuevo sorteo</button>

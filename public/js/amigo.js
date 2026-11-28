@@ -19,7 +19,7 @@ window.guardarParticipantes = function (lista) {
 window.agregarParticipante = function (nombre) {
   const lista = window.getParticipantes();
   const n = nombre.trim();
-  if (!n) return { ok: false, error: 'Escribí un nombre' };
+  if (!n) return { ok: false, error: 'Escribe un nombre' };
   if (lista.some(p => p.nombre.toLowerCase() === n.toLowerCase())) {
     return { ok: false, error: `"${n}" ya está en la lista` };
   }
@@ -73,7 +73,7 @@ window.realizarSorteo = function () {
       return { asignaciones };
     }
   }
-  return { error: 'No se pudo generar el sorteo. Intentá de nuevo.' };
+  return { error: 'No se pudo generar el sorteo. Intenta de nuevo.' };
 };
 
 window.getSorteo = function () {
