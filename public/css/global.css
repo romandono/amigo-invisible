@@ -1,0 +1,310 @@
+:root {
+  --pine: #1a2a1f;
+  --pine-light: #2d4a35;
+  --snow: #faf6f1;
+  --frost: #efeae0;
+  --ribbon: #ba2d2d;
+  --ribbon-hover: #9e2424;
+  --gold: #d4a12a;
+  --gold-light: #f0d890;
+  --ink: #1e1e1e;
+  --ink-muted: #6b655e;
+  --radius-card: 16px;
+  --radius-btn: 6px;
+  --radius-input: 4px;
+  --font-display: Georgia, 'Palatino Linotype', serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--pine);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+}
+
+/* selection highlight uses default */
+
+.container {
+  max-width: 640px;
+  width: 100%;
+}
+
+/* ——— HERO ——— */
+.hero {
+  text-align: center;
+  padding: 2rem 1rem 0.5rem;
+}
+
+.hero-emoji {
+  font-size: 3.5rem;
+  display: block;
+  line-height: 1.2;
+}
+
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--gold);
+  margin-top: 0.25rem;
+}
+
+.hero p {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  margin-top: 0.75rem;
+}
+
+/* ——— CARD ——— */
+.card {
+  background: var(--snow);
+  border-radius: var(--radius-card);
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  outline: 1px solid var(--frost);
+  outline-offset: -1px;
+}
+
+.card h2 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 400;
+  color: var(--pine);
+  margin-bottom: 1rem;
+}
+
+/* ——— Form ——— */
+.form-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input[type="text"] {
+  flex: 1;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--frost);
+  border-radius: var(--radius-input);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  background: var(--snow);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input[type="text"]:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 161, 42, 0.25);
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.65rem 1.25rem;
+  border-radius: var(--radius-btn);
+  transition: background 0.15s, transform 0.1s;
+}
+button:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--ribbon);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--ribbon-hover); }
+
+.btn-secondary {
+  background: var(--frost);
+  color: var(--ink);
+}
+.btn-secondary:hover { background: #e2d8c8; }
+
+.btn-danger {
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.btn-danger:hover { background: #f0e8e0; color: var(--ribbon); }
+
+.btn-gold {
+  background: var(--gold);
+  color: var(--pine);
+  width: 100%;
+  padding: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.btn-gold:hover { background: #c09328; }
+.btn-gold:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ——— Lista ——— */
+.lista-wrap {
+  margin-top: 1.25rem;
+}
+
+.lista-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--frost);
+}
+
+.lista-participantes {
+  list-style: none;
+}
+
+.lista-participantes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.95rem;
+  border-bottom: 1px solid var(--frost);
+}
+
+.lista-participantes li:last-child {
+  border-bottom: none;
+}
+
+/* ——— Mensajes ——— */
+.mensaje {
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-btn);
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+.mensaje:empty { display: none; }
+
+.mensaje-error {
+  background: #fce8e4;
+  color: #a83232;
+}
+
+.mensaje-exito {
+  background: #e8f5e9;
+  color: #2d6e3a;
+}
+
+/* ——— Sorteo ——— */
+.select-group {
+  margin-bottom: 1rem;
+}
+
+.select-group select {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--frost);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  background: var(--snow);
+  transition: border-color 0.2s;
+}
+
+.select-group select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+/* ——— Resultado: el momento estrella ——— */
+.resultado-revelacion {
+  background: var(--gold-light);
+  border-radius: var(--radius-card);
+  padding: 2.5rem 2rem;
+  margin: 2rem 0;
+  text-align: center;
+}
+
+.resultado-revelacion .emoji {
+  font-size: 3.5rem;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.resultado-revelacion .receptor {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--ribbon);
+  letter-spacing: 0.02em;
+}
+
+.resultado-revelacion .pista {
+  font-style: italic;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+  margin-top: 0.75rem;
+}
+
+.resultado-revelacion .hint-secreto {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  margin-top: 1rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.actions .btn-secondary,
+.actions .btn-danger {
+  flex: 1;
+}
+
+.empty-hint {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  margin-top: 1rem;
+}
+
+.footer-hint {
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--frost);
+  margin-top: 1.5rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ——— Responsive ——— */
+@media (max-width: 480px) {
+  body { padding: 1rem 0.75rem; }
+  .hero h1 { font-size: 1.6rem; }
+  .card { padding: 1.25rem; }
+  .form-row { flex-direction: column; }
+  .form-row button { width: 100%; }
+  .resultado-revelacion { padding: 1.5rem 1rem; }
+  .resultado-revelacion .receptor { font-size: 1.8rem; }
+}
+
+/* ——— Focus visible ——— */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

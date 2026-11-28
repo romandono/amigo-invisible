@@ -1,0 +1,113 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<script is:inline src="/js/amigo.js"></script>
+
+<script is:inline>
+var asignacionActual = null;
+
+function initSorteo() {
+  if (!window.estaSorteado()) {
+    var r = window.realizarSorteo();
+    if (r.error) {
+      document.getElementById('error-msg').textContent = r.error;
+      return;
+    }
+  }
+
+  var participantes = window.getParticipantes();
+  var select = document.getElementById('quien-select');
+  select.innerHTML = '<option value="">— Elegí tu nombre —</option>';
+  for (var i = 0; i < participantes.length; i++) {
+    var opt = document.createElement('option');
+    opt.value = participantes[i].nombre;
+    opt.textContent = participantes[i].nombre;
+    select.appendChild(opt);
+  }
+
+  document.getElementById('selector-card').hidden = false;
+}
+
+function revelar() {
+  var select = document.getElementById('quien-select');
+  var quien = select.value;
+  if (!quien) return;
+
+  var asignacion = window.getAsignacion(quien);
+  if (!asignacion) {
+    mostrarError('No encontré tu asignación. Raro.');
+    return;
+  }
+
+  asignacionActual = asignacion;
+
+  document.getElementById('resultado-card').hidden = false;
+  document.getElementById('receptor-name').textContent = asignacion.receptor;
+
+  if (asignacion.pista) {
+    var pHint = document.getElementById('pista-text');
+    pHint.textContent = '\ud83d\udca1 Pista: ' + asignacion.pista;
+    pHint.hidden = false;
+  }
+
+  document.getElementById('selector-card').hidden = true;
+}
+
+function volverAlInicio() {
+  window.location.href = '/';
+}
+
+function nuevoSorteo() {
+  window.resetearSorteo();
+  window.location.href = '/';
+}
+
+function mostrarError(msg) {
+  var el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.hidden = false;
+}
+</script>
+
+<Layout title="Amigo Invisible — Sorteo">
+  <div class="hero">
+    <span class="hero-emoji">🎁</span>
+    <h1>Amigo Invisible</h1>
+    <p>¿A quién le regalo?</p>
+  </div>
+
+  <div id="error-msg" class="mensaje mensaje-error" hidden></div>
+
+  <!-- Paso 1: elegir quién sos -->
+  <div id="selector-card" class="card" hidden>
+    <h2>Primero, ¿quién sos?</h2>
+
+    <div class="select-group">
+      <select id="quien-select">
+        <option value="">— Elegí tu nombre —</option>
+      </select>
+    </div>
+
+    <button class="btn-gold" onclick="revelar()">Revelar mi Amigo Invisible 🎁</button>
+  </div>
+
+  <!-- Paso 2: resultado -->
+  <div id="resultado-card" class="card" hidden>
+    <div class="resultado-revelacion">
+      <span class="emoji">🎁</span>
+      <div class="receptor" id="receptor-name">—</div>
+      <p class="pista" id="pista-text" hidden></p>
+      <p class="hint-secreto">Mostrale esto solo a vos 🤫</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn-secondary" onclick="volverAlInicio()">⬅ Volver</button>
+      <button class="btn-danger" onclick="nuevoSorteo()">🔄 Nuevo sorteo</button>
+    </div>
+  </div>
+
+  <p class="footer-hint">Pasale el teléfono a la siguiente persona</p>
+</Layout>
+
+<script is:inline>initSorteo();</script>

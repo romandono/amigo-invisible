@@ -1,0 +1,61 @@
+name: Deploy a RPi
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Sync a RPi via rsync
+        uses: easingthemes/ssh-deploy@main
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_KEY }}
+          ARGS: -rlgoDzvc --delete
+          SOURCE: dist/
+          REMOTE_HOST: ${{ secrets.RPI_HOST }}
+          REMOTE_USER: ${{ secrets.RPI_USER }}
+          TARGET: /opt/amigo-invisible/dist/
+
+      - name: Copiar server al RPi
+        uses: easingthemes/ssh-deploy@main
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_KEY }}
+          ARGS: -rlgoDzvc --delete
+          SOURCE: server/
+          REMOTE_HOST: ${{ secrets.RPI_HOST }}
+          REMOTE_USER: ${{ secrets.RPI_USER }}
+          TARGET: /opt/amigo-invisible/server/
+
+      - name: Copiar package.json al RPi
+        uses: easingthemes/ssh-deploy@main
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_KEY }}
+          ARGS: -rlgoDzvc
+          SOURCE: package.json
+          REMOTE_HOST: ${{ secrets.RPI_HOST }}
+          REMOTE_USER: ${{ secrets.RPI_USER }}
+          TARGET: /opt/amigo-invisible/
+
+      - name: Relanzar app en RPi
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.RPI_HOST }}
+          username: ${{ secrets.RPI_USER }}
+          key: ${{ secrets.RPI_SSH_KEY }}
+          script: |
+            cd /opt/amigo-invisible
+            npm ci --omit=dev || npm ci --production
+            pm2 restart amigo-invisible || pm2 start "node server/index.js" --name amigo-invisible
+            pm2 save

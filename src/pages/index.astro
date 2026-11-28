@@ -1,0 +1,221 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<script is:inline src="/js/amigo.js"></script>
+
+<script is:inline>
+function init() {
+  renderLista();
+}
+
+function renderLista() {
+  var participantes = window.getParticipantes();
+  var container = document.getElementById('lista-container');
+  var acciones = document.getElementById('acciones');
+  var emptyMsg = document.getElementById('empty-msg');
+  var ul = document.getElementById('lista');
+  var countLabel = document.getElementById('contador');
+
+  countLabel.textContent = participantes.length + ' participante' + (participantes.length !== 1 ? 's' : '');
+
+  ul.innerHTML = '';
+  for (var i = 0; i < participantes.length; i++) {
+    var p = participantes[i];
+    var li = document.createElement('li');
+    var span = document.createElement('span');
+    span.textContent = (i + 1) + '. ' + p.nombre;
+    li.appendChild(span);
+    var btn = document.createElement('button');
+    btn.className = 'btn-danger';
+    btn.textContent = '\u2715';
+    btn.onclick = (function(n) { return function() { eliminar(n); }; })(p.nombre);
+    li.appendChild(btn);
+    ul.appendChild(li);
+  }
+
+  var ok = participantes.length >= 3;
+  container.hidden = participantes.length === 0;
+  emptyMsg.hidden = participantes.length > 0;
+  acciones.hidden = participantes.length === 0;
+
+  var btnSorteo = document.getElementById('btn-sorteo');
+  if (btnSorteo) {
+    btnSorteo.disabled = !ok;
+    btnSorteo.textContent = ok ? '\ud83c\udfb2 Hacer Sorteo' : 'M\u00ednimo 3 participantes';
+  }
+}
+
+function agregar() {
+  var input = document.getElementById('nombre-input');
+  var nombre = input.value.trim();
+  if (!nombre) { mostrarMensaje('Escrib\u00ed un nombre', 'error'); return; }
+
+  var r = window.agregarParticipante(nombre);
+  if (!r.ok) {
+    mostrarMensaje(r.error, 'error');
+  } else {
+    mostrarMensaje('\u2713 ' + nombre + ' agregado', 'exito');
+    input.value = '';
+    input.focus();
+  }
+  renderLista();
+}
+
+function eliminar(nombre) {
+  window.eliminarParticipante(nombre);
+  mostrarMensaje('\u2717 ' + nombre + ' eliminado', 'exito');
+  renderLista();
+}
+
+function mostrarMensaje(texto, tipo) {
+  var el = document.getElementById('mensaje');
+  el.textContent = texto;
+  el.className = 'mensaje mensaje-' + tipo;
+  setTimeout(function() { el.textContent = ''; el.className = 'mensaje'; }, 3000);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter') agregar();
+  return true;
+}
+
+function hacerSorteo() {
+  var participantes = window.getParticipantes();
+  if (participantes.length < 3) return;
+
+  var btn = document.getElementById('btn-sorteo');
+  btn.disabled = true;
+  btn.textContent = 'Sorteando\u2026';
+
+  fetch('/api/sorteo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ participantes: participantes })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) {
+      mostrarMensaje('Error: ' + data.error, 'error');
+      btn.disabled = false;
+      btn.textContent = '\ud83c\udfb2 Hacer Sorteo';
+      return;
+    }
+    mostrarResultado(data.links);
+  })
+  .catch(function() {
+    mostrarMensaje('Error de conexi\u00f3n al servidor', 'error');
+    btn.disabled = false;
+    btn.textContent = '\ud83c\udfb2 Hacer Sorteo';
+  });
+}
+
+function mostrarResultado(links) {
+  var sorteoCard = document.getElementById('sorteo-resultado');
+  var listaLinks = document.getElementById('lista-links');
+  document.getElementById('acciones').hidden = true;
+  sorteoCard.hidden = false;
+
+  listaLinks.innerHTML = '';
+  for (var i = 0; i < links.length; i++) {
+    (function(l) {
+      var base = window.location.origin || (window.location.protocol + '//' + window.location.host);
+      var urlCompleta = base + l.url;
+
+      var li = document.createElement('li');
+      li.style.display = 'flex';
+      li.style.alignItems = 'center';
+      li.style.gap = '0.5rem';
+      li.style.flexWrap = 'wrap';
+
+      var nombreEl = document.createElement('strong');
+      nombreEl.textContent = l.nombre;
+      li.appendChild(nombreEl);
+
+      var wpMsg = 'Hola ' + l.nombre + '! Ya est\u00e1 el sorteo del amigo invisible. Tu link secreto: ' + urlCompleta;
+
+      var btnCopiar = document.createElement('button');
+      btnCopiar.className = 'btn-danger';
+      btnCopiar.textContent = '\ud83d\udccb';
+      btnCopiar.title = 'Copiar link';
+      btnCopiar.onclick = function() {
+        navigator.clipboard.writeText(urlCompleta);
+        mostrarMensaje('Link copiado para ' + l.nombre, 'exito');
+      };
+      li.appendChild(btnCopiar);
+
+      var btnWP = document.createElement('button');
+      btnWP.className = 'btn-primary';
+      btnWP.textContent = '\ud83d\udcac';
+      btnWP.title = 'Enviar por WhatsApp';
+      btnWP.onclick = function() {
+        var waUrl = 'https://wa.me/?text=' + encodeURIComponent(wpMsg);
+        window.open(waUrl, '_blank');
+      };
+      li.appendChild(btnWP);
+
+      var linkEl = document.createElement('a');
+      linkEl.href = l.url;
+      linkEl.textContent = '\ud83d\udd17';
+      linkEl.title = 'Abrir link';
+      linkEl.target = '_blank';
+      li.appendChild(linkEl);
+
+      listaLinks.appendChild(li);
+    })(links[i]);
+  }
+}
+
+function volverAInicio() {
+  document.getElementById('sorteo-resultado').hidden = true;
+  document.getElementById('acciones').hidden = false;
+}
+
+function reiniciar() {
+  window.resetearParticipantes();
+  window.resetearSorteo();
+  window.location.href = '/';
+}
+</script>
+
+<Layout title="Amigo Invisible">
+  <div class="hero">
+    <span class="hero-emoji">🎅</span>
+    <h1>Amigo Invisible</h1>
+    <p>Agregá los participantes y luego sorteamos</p>
+  </div>
+
+  <div class="card">
+    <div id="mensaje" class="mensaje"></div>
+
+    <div class="form-row">
+      <input id="nombre-input" type="text" placeholder="Nombre del participante" onkeypress="handleKey(event)" />
+      <button class="btn-primary" onclick="agregar()">Agregar</button>
+    </div>
+
+    <div id="lista-container" class="lista-wrap" hidden>
+      <div class="lista-header">
+        <span id="contador">0 participantes</span>
+      </div>
+      <ul id="lista" class="lista-participantes"></ul>
+    </div>
+
+    <p id="empty-msg" class="empty-hint">Agregá al menos 3 personas para comenzar</p>
+
+    <div id="acciones" hidden>
+      <button id="btn-sorteo" class="btn-gold" onclick="hacerSorteo()" disabled>Mínimo 3 participantes</button>
+    </div>
+  </div>
+
+  <div id="sorteo-resultado" class="card" hidden>
+    <h2>🎉 Sorteo realizado</h2>
+    <p class="empty-hint">Pasale el link a cada persona por WhatsApp</p>
+    <ul id="lista-links" class="lista-participantes"></ul>
+    <div class="actions" style="margin-top:1rem">
+      <button class="btn-secondary" onclick="volverAInicio()">⬅ Nuevo sorteo</button>
+      <button class="btn-danger" onclick="reiniciar()">🔄 Reiniciar</button>
+    </div>
+  </div>
+</Layout>
+
+<script is:inline>init();</script>
