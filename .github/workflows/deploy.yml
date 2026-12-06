@@ -25,22 +25,22 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      - name: Sync code via rsync (exclude data/ which has the draws)
+      - name: Sync code via rsync
         uses: easingthemes/ssh-deploy@main
         with:
-          SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_KEY }}
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_KEY }}
           ARGS: -rlgoDzvc --delete --exclude=data --exclude=node_modules --exclude=.git --exclude=.github
           SOURCE: ./
-          REMOTE_HOST: ${{ secrets.RPI_HOST }}
-          REMOTE_USER: ${{ secrets.RPI_USER }}
+          REMOTE_HOST: ${{ secrets.DEPLOY_HOST }}
+          REMOTE_USER: ${{ secrets.DEPLOY_USER }}
           TARGET: ${{ env.APP_DIR }}
 
       - name: Install deps and restart
         uses: appleboy/ssh-action@v1
         with:
-          host: ${{ secrets.RPI_HOST }}
-          username: ${{ secrets.RPI_USER }}
-          key: ${{ secrets.RPI_SSH_KEY }}
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
           script: |
             cd ${{ env.APP_DIR }}
             npm ci --omit=dev 2>/dev/null || npm ci --production
@@ -50,4 +50,4 @@ jobs:
       - name: Health check
         run: |
           sleep 3
-          curl -fsS -o /dev/null "https://amigo.rdono.duckdns.org/" && echo "✓ Health check passed" || echo "⚠ Health check failed — verify manually"
+          curl -fsS -o /dev/null "https://amigo.rdono.duckdns.org/" && echo "✓ OK" || echo "⚠ Verificar manualmente"
