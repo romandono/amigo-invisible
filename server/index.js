@@ -4,17 +4,14 @@ import { crearSorteo, getAsignacionPorUUID } from './db.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-// Bind to loopback by default: the app is only meant to be reached through the reverse proxy.
 const HOST = process.env.HOST || '127.0.0.1';
+const PUBLIC_URL = process.env.PUBLIC_URL || '';
 
 const MAX_PARTICIPANTES = 100;
 const MAX_NOMBRE = 60;
 const MAX_PISTA = 200;
 
-// Trust X-Forwarded-For only from the local reverse proxy (Caddy), so req.ip is the real client IP.
 app.set('trust proxy', 'loopback');
-
-// ─── Parseo ───
 app.use(express.json({ limit: '20kb' }));
 
 // ─── Rate limit (in-memory, per IP) ───
@@ -64,10 +61,17 @@ function validarParticipantes(input) {
     if (vistos.has(clave)) return { error: `Nombre repetido: "${nombre}"` };
     vistos.add(clave);
 
-    const pista = typeof p?.pista === 'string' ? p.pista.trim().slice(0, MAX_PISTA) : undefined;
-    participantes.push({ nombre, pista: pista || undefined });
+    participantes.push({ nombre });
   }
   return { participantes };
+}
+
+// ─── Helper: URL absoluta ───
+function urlAbsoluta(ruta, req) {
+  if (PUBLIC_URL) return PUBLIC_URL + ruta;
+  const proto = req.headers['x-forwarded-proto'] || 'http';
+  const host = req.headers['x-forwarded-host'] || req.headers['host'] || 'localhost:3000';
+  return `${proto}://${host}${ruta}`;
 }
 
 // ─── API: crear sorteo ───
@@ -77,20 +81,25 @@ app.post('/api/sorteo', rateLimit, async (req, res) => {
     return res.status(400).json({ error });
   }
 
-  const publicUrl = process.env.PUBLIC_URL || '';
-  const result = await crearSorteo(participantes, publicUrl);
+  const result = await crearSorteo(participantes);
   if (result.error) {
     return res.status(500).json({ error: result.error });
   }
 
-  res.json({ sorteoId: result.sorteoId, links: result.links });
+  const links = result.links.map(l => ({
+    nombre: l.nombre,
+    receptor: l.receptor,
+    url: urlAbsoluta(l.url, req),
+  }));
+
+  res.json({ sorteoId: result.sorteoId, links });
 });
 
 // ─── Ruta de revelación por UUID ───
 app.get('/r/:uuid', async (req, res) => {
   const asignacion = await getAsignacionPorUUID(req.params.uuid);
   if (!asignacion) {
-    return res.status(404).send(renderPagina('No encontrado', '<p>Este link no es válido o el sorteo fue reiniciado.</p>'));
+    return res.status(404).send(renderPagina('No encontrado', '<p>Este enlace no es válido o el sorteo fue reiniciado.</p>'));
   }
 
   const html = renderPagina('Tu Amigo Invisible 🎁', `
@@ -104,7 +113,7 @@ app.get('/r/:uuid', async (req, res) => {
         <div class="receptor">${escapeHtml(asignacion.receptor)}</div>
         <p class="hint-secreto">Muéstrale esto solo a ti 🤫</p>
       </div>
-      <p class="footer-hint">No compartas este link con nadie 😉</p>
+      <p class="footer-hint">No compartas este enlace con nadie 😉</p>
     </div>
   `);
   res.send(html);
@@ -113,7 +122,7 @@ app.get('/r/:uuid', async (req, res) => {
 // ─── Archivos estáticos ───
 app.use(express.static('dist'));
 
-// ─── Fallback SPA: index.html para todo lo demás ───
+// ─── Fallback SPA ───
 app.use((req, res) => {
   if (req.method !== 'GET') return res.status(405).end();
   try {
@@ -125,8 +134,9 @@ app.use((req, res) => {
 });
 
 // ─── Inicio ───
-app.listen(PORT, HOST, () => {
+app.listen(PORT, () => {
   console.log(`🎅 Amigo Invisible corriendo en http://${HOST}:${PORT}`);
+  if (PUBLIC_URL) console.log(`   Público: ${PUBLIC_URL}`);
 });
 
 // ─── Helpers ───
