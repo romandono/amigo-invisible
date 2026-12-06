@@ -1,0 +1,12 @@
+services:
+  amigo:
+    image: amigo-invisible:latest
+    container_name: amigo-invisible
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PUBLIC_URL=https://amigo.rdono.duckdns.org
+      - NODE_ENV=production
+    volumes:
+      - ./data/amigo:/app/data

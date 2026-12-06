@@ -12,31 +12,16 @@ concurrency:
 jobs:
   deploy:
     runs-on: self-hosted
-    env:
-      APP_DIR: /opt/amigo-invisible
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install and build
-        run: |
-          npm ci
-          npm run build
-          npm prune --omit=dev
+      - name: Build image
+        run: docker build -t amigo-invisible:latest .
 
-      - name: Sync to app directory
-        run: rsync -a --delete --exclude '.git/' --exclude 'data/' --exclude '.github/' ./ "$APP_DIR/"
-
-      - name: Restart app
-        working-directory: ${{ env.APP_DIR }}
+      - name: Deploy via compose
         run: |
-          pm2 startOrReload ecosystem.config.cjs --update-env
-          pm2 save
+          cd /home/hpadmin/docker
+          docker compose up -d amigo
 
-      - name: Health check
-        run: |
-          for i in $(seq 1 10); do
-            curl -fsS -o /dev/null http://127.0.0.1:3000/ && exit 0
-            sleep 1
-          done
-          echo "App did not respond on 127.0.0.1:3000" >&2
-          exit 1
+      - name: Clean old images
+        run: docker image prune -f --filter "until=24h" || true
